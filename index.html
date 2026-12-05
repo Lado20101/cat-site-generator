@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Генератор сайтов с котиками</title>
+  <meta name="description" content="Конструктор уютных интерактивных мини-сайтов с кастомными котиками и действиями." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Режим просмотра готового сайта по ссылке (?c=...) -->
+  <div id="viewer-shell" class="viewer-shell" hidden>
+    <iframe id="viewer-frame" class="viewer-frame" title="Просмотр сайта с котиками" sandbox="allow-scripts"></iframe>
+    <button id="open-editor-from-viewer" class="viewer-fab" type="button">Создать свой сайт</button>
+  </div>
+
+  <!-- Основной интерфейс генератора -->
+  <div id="builder-shell" class="builder-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 32" width="28" height="24">
+            <path d="M6 14 L4 3 L14 9 Z" fill="#e4a988" />
+            <path d="M30 14 L32 3 L22 9 Z" fill="#e4a988" />
+            <ellipse cx="18" cy="19" rx="13" ry="11" fill="#f5dccb" />
+            <circle cx="13.5" cy="18" r="1.6" fill="#3c2822" />
+            <circle cx="22.5" cy="18" r="1.6" fill="#3c2822" />
+            <polygon points="16.8,21 19.2,21 18,22.8" fill="#c96873" />
+          </svg>
+        </span>
+        <div>
+          <h1 class="brand-title">Конструктор котиков</h1>
+          <p class="brand-subtitle">Собери свой уютный мини-сайт за минуту</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="reset-btn" class="btn btn-ghost" type="button">Сбросить</button>
+        <button id="copy-link-btn" class="btn btn-soft" type="button">Скопировать ссылку</button>
+        <button id="download-btn" class="btn btn-primary" type="button">Скачать index.html</button>
+      </div>
+    </header>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <main class="workspace">
+      <!-- Левая панель настроек -->
+      <aside class="controls-pane">
+        <nav class="tabs" aria-label="Разделы конструктора">
+          <button class="tab-btn active" type="button" data-tab="texts">Тексты и тема</button>
+          <button class="tab-btn" type="button" data-tab="cats">Котики</button>
+          <button class="tab-btn" type="button" data-tab="actions">Действия</button>
+          <button class="tab-btn" type="button" data-tab="export">Код и экспорт</button>
+        </nav>
+
+        <!-- Вкладка 1: Тексты и тема -->
+        <section class="tab-panel active" data-panel="texts">
+          <div class="section-block">
+            <h2>Цветовая палитра</h2>
+            <div class="palette-grid" id="palette-grid"></div>
+          </div>
+
+          <div class="section-block">
+            <h2>Первый экран</h2>
+            <label class="field">
+              <span>Надпись сверху</span>
+              <input type="text" id="cfg-eyebrow" maxlength="60" />
+            </label>
+            <label class="field">
+              <span>Главный заголовок</span>
+              <input type="text" id="cfg-intro-title" maxlength="70" />
+            </label>
+            <label class="field">
+              <span>Подзаголовок</span>
+              <input type="text" id="cfg-intro-subtitle" maxlength="110" />
+            </label>
+            <label class="field">
+              <span>Текст кнопки открытия</span>
+              <input type="text" id="cfg-open-cta" maxlength="40" />
+            </label>
+          </div>
+
+          <div class="section-block">
+            <h2>Основная карточка</h2>
+            <label class="field">
+              <span>Плашка сверху (кому)</span>
+              <input type="text" id="cfg-card-tag" maxlength="50" />
+            </label>
+            <label class="field">
+              <span>Заголовок карточки</span>
+              <input type="text" id="cfg-card-title" maxlength="60" />
+            </label>
+            <label class="field">
+              <span>Основное послание</span>
+              <textarea id="cfg-card-message" rows="3" maxlength="320"></textarea>
+            </label>
+            <label class="field">
+              <span>Подпись снизу (необязательно)</span>
+              <input type="text" id="cfg-signature" maxlength="50" placeholder="Оставьте пустым, чтобы скрыть" />
+            </label>
+          </div>
+        </section>
+
+        <!-- Вкладка 2: Кастомные котики -->
+        <section class="tab-panel" data-panel="cats" hidden>
+          <div class="section-head">
+            <h2>Котики на странице</h2>
+            <button id="add-cat-btn" class="btn btn-soft btn-sm" type="button">+ Добавить котика</button>
+          </div>
+          <p class="help-text">Первый котик становится главным на экране взаимодействия, остальные отображаются в галерее ниже.</p>
+
+          <div id="cats-list" class="cats-list"></div>
+
+          <div id="cat-editor" class="cat-editor">
+            <div class="section-head">
+              <h3 id="cat-editor-title">Редактирование котика</h3>
+              <button id="delete-cat-btn" class="btn btn-danger-ghost btn-sm" type="button">Удалить</button>
+            </div>
+
+            <label class="field">
+              <span>Имя / название</span>
+              <input type="text" id="cat-name" maxlength="36" />
+            </label>
+
+            <label class="field">
+              <span>Подпись на карточке</span>
+              <input type="text" id="cat-note" maxlength="90" />
+            </label>
+
+            <div class="two-cols">
+              <label class="field">
+                <span>Окрас шерсти</span>
+                <select id="cat-coat"></select>
+              </label>
+
+              <label class="field">
+                <span>Мордочка</span>
+                <select id="cat-face"></select>
+              </label>
+            </div>
+
+            <div class="two-cols">
+              <label class="field">
+                <span>Аксессуар</span>
+                <select id="cat-accessory"></select>
+              </label>
+
+              <label class="field">
+                <span>Свой цвет шерсти</span>
+                <input type="color" id="cat-custom-color" />
+              </label>
+            </div>
+
+            <label class="field">
+              <span>Фраза при нажатии на этого котика</span>
+              <input type="text" id="cat-reaction" maxlength="70" />
+            </label>
+          </div>
+        </section>
+
+        <!-- Вкладка 3: Действия -->
+        <section class="tab-panel" data-panel="actions" hidden>
+          <div class="section-block">
+            <h2>Доступные действия с главным котиком</h2>
+            <p class="help-text">Включите кнопки действий, которые появятся под главным котиком.</p>
+            <div id="actions-config-list" class="actions-config-list"></div>
+          </div>
+
+          <div class="section-block">
+            <h2>Секретная карточка-награда</h2>
+            <label class="toggle-row">
+              <input type="checkbox" id="cfg-secret-enabled" />
+              <span>Открывать секретную заметку после нескольких действий</span>
+            </label>
+            <div id="secret-fields" class="secret-fields">
+              <label class="field">
+                <span>Сколько действий нужно</span>
+                <input type="number" id="cfg-secret-threshold" min="1" max="30" />
+              </label>
+              <label class="field">
+                <span>Заголовок секрета</span>
+                <input type="text" id="cfg-secret-title" maxlength="60" />
+              </label>
+              <label class="field">
+                <span>Текст секрета</span>
+                <textarea id="cfg-secret-text" rows="2" maxlength="200"></textarea>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- Вкладка 4: Экспорт -->
+        <section class="tab-panel" data-panel="export" hidden>
+          <div class="section-block">
+            <h2>Готовый сайт</h2>
+            <p class="help-text">
+              Можно скачать полностью автономный <code>index.html</code> (без зависимостей и сторонних скриптов) и загрузить его на Netlify Drop, GitHub Pages или любой хостинг.
+            </p>
+            <div class="export-buttons">
+              <button id="export-download-btn" class="btn btn-primary" type="button">Скачать index.html</button>
+              <button id="export-copy-html-btn" class="btn btn-soft" type="button">Скопировать HTML-код</button>
+              <button id="export-copy-link-btn" class="btn btn-soft" type="button">Скопировать ссылку</button>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <h2>HTML-код</h2>
+            <textarea id="html-output" class="code-box" rows="10" readonly></textarea>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Правая панель предпросмотра -->
+      <section class="preview-pane" aria-label="Предпросмотр сайта">
+        <div class="preview-toolbar">
+          <div class="preview-devices">
+            <button id="preview-desktop-btn" class="device-btn active" type="button">Десктоп</button>
+            <button id="preview-mobile-btn" class="device-btn" type="button">Телефон</button>
+          </div>
+          <div class="preview-actions">
+            <button id="preview-restart-btn" class="btn btn-ghost btn-sm" type="button">Начать сначала</button>
+            <button id="preview-open-tab-btn" class="btn btn-soft btn-sm" type="button">Открыть отдельно</button>
+          </div>
+        </div>
+
+        <div class="preview-stage">
+          <div id="preview-frame-wrap" class="preview-frame-wrap">
+            <iframe id="preview-frame" title="Живой предпросмотр" sandbox="allow-scripts"></iframe>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
